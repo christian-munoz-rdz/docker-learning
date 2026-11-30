@@ -1,0 +1,107 @@
+# Contraseñas con valor por defecto solo para desarrollo local.
+# No reutilices estos fallbacks fuera de tu máquina.
+
+name: workflow
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app}
+      POSTGRES_DB: ${POSTGRES_DB:-workflow}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    ports:
+      - "127.0.0.1:5432:5432"
+    networks:
+      - backend
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: ../dockerfiles/backend.dockerfile
+    image: workflow-api
+    environment:
+      PORT: "3000"
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_USER: ${POSTGRES_USER:-app}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-app}
+      DB_NAME: ${POSTGRES_DB:-workflow}
+      CORS_ORIGIN: http://localhost:4200
+      TYPEORM_SYNC: "true"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./backend:/app:delegated
+      - api_node_modules:/app/node_modules
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - backend
+      - frontend
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: ../dockerfiles/frontend.dockerfile
+    image: workflow-web
+    ports:
+      - "127.0.0.1:4200:4200"
+    volumes:
+      - ./frontend:/app:delegated
+      - web_node_modules:/app/node_modules
+    networks:
+      - frontend
+    restart: unless-stopped
+
+  nest-cli:
+    build:
+      context: ./dockerfiles
+      dockerfile: nest-cli.dockerfile
+    image: workflow-nest-cli
+    profiles: ["tools"]
+    stdin_open: true
+    tty: true
+    working_dir: /app
+    volumes:
+      - ./backend:/app:delegated
+      - api_node_modules:/app/node_modules
+    networks:
+      - backend
+
+  ng-cli:
+    build:
+      context: ./dockerfiles
+      dockerfile: angular-cli.dockerfile
+    image: workflow-ng-cli
+    profiles: ["tools"]
+    stdin_open: true
+    tty: true
+    working_dir: /app
+    volumes:
+      - ./frontend:/app:delegated
+      - web_node_modules:/app/node_modules
+    networks:
+      - frontend
+
+networks:
+  backend:
+    driver: bridge
+  frontend:
+    driver: bridge
+
+volumes:
+  db_data:
+  api_node_modules:
+  web_node_modules:

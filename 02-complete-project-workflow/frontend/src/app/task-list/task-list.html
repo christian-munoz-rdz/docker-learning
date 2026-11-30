@@ -1,0 +1,35 @@
+<section class="panel">
+  <form (submit)="addTask($event)">
+    <label class="visually-hidden" for="task-title">Título</label>
+    <input
+      id="task-title"
+      name="title"
+      type="text"
+      maxlength="200"
+      placeholder="Nueva tarea"
+      [value]="title"
+      (input)="onTitleInput($event)"
+      [disabled]="isSaving()"
+    />
+    <button type="submit" [disabled]="!canSave()">
+      {{ isSaving() ? 'Guardando…' : 'Agregar' }}
+    </button>
+  </form>
+
+  @if (errorMessage(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+
+  @if (!isLoading() && tasks().length === 0 && !errorMessage()) {
+    <p class="empty">Todavía no hay tareas. La primera que agregues se guarda en PostgreSQL.</p>
+  }
+
+  <ul>
+    @for (task of tasks(); track task.id) {
+      <li>
+        <span>{{ task.title }}</span>
+        <time [attr.datetime]="task.createdAt">{{ task.createdAt | date: 'short' }}</time>
+      </li>
+    }
+  </ul>
+</section>
