@@ -4,6 +4,7 @@ import { AppService } from './app.service';
 import { DatabaseModule } from './database/database.module';
 import { HealthController } from './health/health.controller';
 import { TasksModule } from './tasks/tasks.module';
+import { TitsModule } from './tits/tits.module';
 
 const databaseEnabled = process.env.SKIP_DATABASE !== 'true';
 
