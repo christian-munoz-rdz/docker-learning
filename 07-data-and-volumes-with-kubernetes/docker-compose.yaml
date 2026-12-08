@@ -1,0 +1,13 @@
+version: "3"
+services:
+  stories:
+    build: .
+    volumes:
+      - stories:/app/story
+    ports:
+      - 80:3000
+    env:
+      - name: STORY_FOLDER
+        value: story
+volumes:
+  stories: 
